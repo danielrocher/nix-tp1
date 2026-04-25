@@ -1,11 +1,38 @@
 
+# TP1
+
 ## Liens utiles
 
  - https://search.nixos.org/
  - https://blog.stephane-robert.info/docs/securiser/os-immuable/nixos/
 
-
 ## Préparation
+
+Installer un poste d'administration sous nixOS 25.11. À partir de la machine hôte :
+```bash
+wget https://channels.nixos.org/nixos-25.11/latest-nixos-graphical-x86_64-linux.iso
+
+virt-install --name nixos-admin \
+  --memory 8192 --vcpus 4 \
+  --disk size=80 \
+  --cdrom latest-nixos-graphical-x86_64-linux.iso \
+  --os-variant nixos-unstable \
+  --network network=default,model=virtio \
+  --graphics spice,listen=127.0.0.1 \
+  --boot loader=/usr/share/OVMF/OVMF_CODE_4M.fd,loader.readonly=yes,loader.type=pflash,loader.secure=no \
+  --noautoconsole
+```
+
+Une fois l'installation terminée, dans la VM d'administration :
+```bash
+# Générer une paire de clés SSH pour l'administration
+ssh-keygen -o -a 256 -t ed25519 -f ~/.ssh/id_ed25519 -C "admin@ci"
+
+# reporter la clé publique dans le fichier configuration.nix
+# cat ~/.ssh/id_ed25519.pub
+```
+
+## Déploiement de la machine
 
 ```bash
 # téléchargement de l'ISO minimal
