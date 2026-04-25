@@ -57,11 +57,12 @@ sudo nix run github:nix-community/disko/latest -- \
 lsblk -o NAME,FSTYPE,SIZE,MOUNTPOINT /dev/vda
 sudo btrfs subvolume list /mnt
 
-# persistance de la configuration
-sudo git clone . /mnt/etc/nixos/
+# création d'une configuration minimale
+sudo nixos-generate-config --root /mnt
 
 # Installation du système
-sudo nixos-install --flake /mnt/etc/nixos#nixos-lab
+sudo cp configuration.nix /mnt/etc/nixos/
+sudo nixos-install
 
 # redémarrer le système
 sudo reboot
@@ -72,10 +73,8 @@ ssh admin@192.168.222.xxx
 
 ## Ajout d'un service nginx
 
-Créer le fichier */etc/nixos/services/nginx.nix* avec le contenu :
+Modifier le fichier */etc/nixos/configuration.nix* :
 ```
-{ config, pkgs, ... }:
-{
   # Serveur web nginx (test déclaratif)
   services.nginx = {
     enable = true;
@@ -91,18 +90,6 @@ Créer le fichier */etc/nixos/services/nginx.nix* avec le contenu :
     "d /var/www/html 0755 root root -"
     "f /var/www/html/index.html 0644 root root - '<h1>Hello from NixOS!</h1>'"
   ];
-}
-```
-
-Modifier le fichier */etc/nixos/configuration.nix* :
-```
-  imports = [
-    (modulesPath + "/profiles/qemu-guest.nix")
-    ./users.nix
-    ./services/ssh.nix
-    ./services/nginx.nix
-  ];
-
 ```
 
 Et activer cette configuration :
@@ -112,6 +99,12 @@ sudo nixos-rebuild dry-build
 
 # Build + activation immédiate
 sudo nixos-rebuild switch
+
+sudo systemctl status nginx.service
+curl 127.0.0.1
+
+# roolback
+sudo nixos-rebuild switch --rollback
 ```
 
 ## Desktop
@@ -165,12 +158,11 @@ Créer le fichier */etc/nixos/desktop.nix* avec le contenu :
 
 Modifier le fichier */etc/nixos/configuration.nix* :
 ```
-  imports = [
-    (modulesPath + "/profiles/qemu-guest.nix")
-    ./users.nix
-    ./services/ssh.nix
-    ./desktop.nix
-  ];
+  imports =
+    [ # Include the results of the hardware scan.
+      ./hardware-configuration.nix
+      ./desktop.nix
+    ];
 
 ```
 

@@ -1,19 +1,13 @@
-{ config, lib, pkgs, modulesPath, ... }:
+{ config, lib, pkgs, ... }:
 {
-  imports = [
-    (modulesPath + "/profiles/qemu-guest.nix")
-    ./users.nix
-    ./services/ssh.nix
-  ];
+  imports =
+    [ # Include the results of the hardware scan.
+      ./hardware-configuration.nix
+    ];
 
-  # Bootloader UEFI
+  # Use the systemd-boot EFI boot loader.
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
-
-  # Modules noyau pour la virtualisation
-  boot.initrd.availableKernelModules =
-    [ "ahci" "xhci_pci" "virtio_pci" "virtio_blk" "virtio_scsi" "sd_mod" ];
-  boot.kernelModules = [ "kvm-intel" "virtio_net" ];
 
   # Réseau
   networking.hostName = "nixos-lab";
@@ -28,8 +22,29 @@
     vim git htop curl tmux
   ];
 
-  # Activer flakes et nix-command
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  # Utilisateur admin avec accès SSH par clé
+  users.users.admin = {
+    isNormalUser = true;
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+J/W2BVkRcM1XyOUqwOMIjYPUAor+S4QdVkTbq5iGR admin@ci"
+    ];
+    # mot de passe 'azerty' pour test (à changer)
+    hashedPassword = "$6$xXNLzYMdLINaWoLZ$wNDn0oo2xwsQ1qEabRfo8lAOCKnbEin3IZGfQRZ7.V4zNR.tjNTEeW4W8ekdHoUXOTtKwFUXzOjzC/uJKjowr."; 
+  };
+
+  # SSH durci
+  services.openssh = {
+    enable = true;
+    settings = {
+      PermitRootLogin = "prohibit-password";
+      PasswordAuthentication = false;
+      AllowTcpForwarding = false;
+      AllowAgentForwarding = false;
+      X11Forwarding = false;
+    };
+  };
+
 
   # Garbage collection automatique
   nix.gc = {
@@ -37,6 +52,9 @@
     dates = "weekly";
     options = "--delete-older-than 30d";
   };
+
+  # Activer flakes et nix-command
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   # Ne jamais changer system.stateVersion après l’installation initiale
   system.stateVersion = "25.11";
